@@ -62,12 +62,34 @@ if uploaded_file:
         center_lat = (miny + maxy) / 2
         center_lon = (minx + maxx) / 2
 
-        # Create OSM map
+        # Create Basemap map
         m = folium.Map(
             location=[center_lat, center_lon],
             zoom_start=14,
-            tiles="OpenStreetMap"
+            tiles="None"
         )
+
+        # OpenStreetMap
+        folium.TileLayer("OpenStreetMap",
+                         name="OpenStreetMap").add_to(m)
+
+        # Esri Satellite 
+        folium.TileLayer(tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                         attr="Esri",
+                         name="Esri Satellite",
+                         overlay=False).add_to(m)
+        # OpenTopoMap
+        folium.TileLayer(tiles="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+                         attr="OpenTopoMap",
+                         name="Topographic",
+                         overlay=False).add_to(m)
+        # CartoDB Positron
+        folium.TileLayer("CartoDB Positron",
+                         name="Light Map").add_to(m)
+        
+        # CartoDB Dark
+        folium.TileLayer("CartoDB Dark_Matter",
+                         name="Dark Map").add_to(m)
 
         # Add uploaded layer
         folium.GeoJson(
@@ -86,7 +108,7 @@ if uploaded_file:
             [maxy, maxx]
         ])
 
-        folium.LayerControl().add_to(m)
+        folium.LayerControl(collapsed=False).add_to(m)
 
         # Show map
         st_folium(
