@@ -18,58 +18,101 @@ uploaded_file = st.file_uploader(
 
 if uploaded_file:
 
-    suffix = uploaded_file.name.split(".")[-1]
+    extension = uploaded_file.name.split(".")[-1].lower()
 
-    with NamedTemporaryFile(delete=False, suffix=f".{suffix}") as tmp:
-        tmp.write(uploaded_file.read())
-        filepath = tmp.name
+    with NamedTemporaryFile(
+        delete=False,
+        suffix=f".{extension}"
+    ) as tmp_file:
+
+        tmp_file.write(uploaded_file.read())
+        file_path = tmp_file.name
 
     try:
 
-        if suffix.lower() == "kml":
-            gpd.io.file.fiona.drvsupport.supported_drivers["KML"] = "rw"
-            gdf = gpd.read_file(filepath, driver="KML")
+        # Read file
+        if extension == "kml":
+
+            gpd.io.file.fiona.drvsupport.supported_drivers[
+                "KML"
+            ] = "rw"
+
+            gdf = gpd.read_file(
+                file_path,
+                driver="KML"
+            )
 
         else:
-            gdf = gpd.read_file(filepath)
 
-        st.success(f"Loaded {len(gdf)} features")
+            gdf = gpd.read_file(file_path)
 
+        # Convert to WGS84 if needed
+        if gdf.crs is not None:
+            gdf = gdf.to_crs(epsg=4326)
+
+        st.success(
+            f"Loaded {len(gdf)} feature(s)"
+        )
+
+        # Get extent
         bounds = gdf.total_bounds
 
-        center_lat = (bounds[1] + bounds[3]) / 2
-        center_lon = (bounds[0] + bounds[2]) / 2
+        minx, miny, maxx, maxy = bounds
 
+        center_lat = (miny + maxy) / 2
+        center_lon = (minx + maxx) / 2
+
+        # Create OSM map
         m = folium.Map(
             location=[center_lat, center_lon],
-            zoom_start=15,
+            zoom_start=14,
             tiles="OpenStreetMap"
         )
 
+        # Add uploaded layer
         folium.GeoJson(
-            gdf.to_json(),
-            name="Layer"
+            data=gdf.to_json(),
+            name="Uploaded Layer",
+            tooltip=folium.GeoJsonTooltip(
+                fields=list(gdf.columns[:-1])
+                if len(gdf.columns) > 1
+                else None
+            )
         ).add_to(m)
+
+        # Zoom to layer extent
+        m.fit_bounds([
+            [miny, minx],
+            [maxy, maxx]
+        ])
 
         folium.LayerControl().add_to(m)
 
-        m.fit_bounds([
-            [bounds[1], bounds[0]],
-            [bounds[3], bounds[2]]
-        ])
-
+        # Show map
         st_folium(
             m,
             use_container_width=True,
             height=700
         )
 
+        # Show attributes
         with st.expander("Attribute Table"):
-            st.dataframe(gdf)
+
+            st.dataframe(
+                gdf.drop(
+                    columns="geometry",
+                    errors="ignore"
+                )
+            )
 
     except Exception as e:
-        st.error(str(e))
+
+        st.error(
+            f"Error reading file: {e}"
+        )
 
 else:
-  st.info("Upload a KML or GeoJSON file to begin.")
-    st.info("Upload a KML or GeoJSON file to begin.")
+
+    st.info(
+        "Upload a KML or GeoJSON file to display it on OpenStreetMap."
+    )
