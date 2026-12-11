@@ -33,7 +33,9 @@ if uploaded_file:
         # Read file
         if extension == "kml":
 
-            gpd.io.file.fiona.drvsupport.supported_drivers[
+            import fiona
+    
+            fiona.drvsupport.supported_drivers[
                 "KML"
             ] = "rw"
 
