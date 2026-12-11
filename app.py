@@ -68,7 +68,7 @@ if uploaded_file:
         m = folium.Map(
             location=[center_lat, center_lon],
             zoom_start=14,
-            tiles="None"
+            tiles=None
         )
 
         # OpenStreetMap
